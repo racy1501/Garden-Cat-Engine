@@ -2114,6 +2114,72 @@ function resetModalPresentation() {
   $("#modalBody").className = "";
 }
 
+function showRenameGardenModal() {
+  if (!credentials || !currentState || isBusy) return;
+  resetModalPresentation();
+  $("#modalTitle").textContent = "修改花园名称";
+  const body = $("#modalBody");
+  body.innerHTML = "";
+  const input = document.createElement("input");
+  input.type = "text";
+  input.value = currentState.garden_name || "";
+  input.setAttribute("aria-label", "花园名称");
+  const hint = document.createElement("small");
+  hint.className = "danger-confirm-hint";
+  hint.textContent = "名称为 1～30 个字符，改名免费。";
+  const actions = document.createElement("div");
+  actions.className = "modal-actions";
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.className = "secondary-btn";
+  cancel.textContent = "取消";
+  cancel.addEventListener("click", closeModal);
+  const submit = document.createElement("button");
+  submit.type = "button";
+  submit.className = "primary-btn";
+  submit.textContent = "确认改名";
+  const save = async () => {
+    if (isBusy) return;
+    const name = input.value.trim();
+    if (!name || Array.from(name).length > 30) {
+      showToast("花园名称须为 1～30 个字符。");
+      input.focus();
+      return;
+    }
+    setBusy(true);
+    submit.disabled = true;
+    cancel.disabled = true;
+    try {
+      const data = await requestJson("/web/rename_garden", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ session_id: credentials.session_id, name }),
+      });
+      currentState.garden_name = data.garden_name;
+      $("#gardenTitle").textContent = data.garden_name;
+      closeModal();
+      showToast("花园名称已更新");
+    } catch (error) {
+      showToast(error.message);
+    } finally {
+      setBusy(false);
+      submit.disabled = false;
+      cancel.disabled = false;
+    }
+  };
+  submit.addEventListener("click", save);
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      save();
+    }
+  });
+  actions.append(cancel, submit);
+  body.append(input, hint, actions);
+  $("#modal").classList.remove("hidden");
+  input.focus();
+}
+
 function showAdoptCatModal() {
   if (!currentState || getCatLifePhase() !== "stayed_waiting_name") {
     showToast("当前还不能正式收养猫咪。");
@@ -3236,6 +3302,12 @@ $("#encyclopediaCard").addEventListener("keydown", (event) => {
   }
 });
 $("#updateAnnouncementBtn").addEventListener("click", () => showUpdateAnnouncementModal());
+const renameGardenButton = document.createElement("button");
+renameGardenButton.type = "button";
+renameGardenButton.className = "secondary-btn";
+renameGardenButton.textContent = "修改花园名称";
+renameGardenButton.addEventListener("click", showRenameGardenModal);
+$("#updateAnnouncementBtn").before(renameGardenButton);
 $("#newGameBtn").addEventListener("click", showNewGameModal);
 $("#keyBtn").addEventListener("click", showKeyModal);
 $("#modalClose").addEventListener("click", closeModal);

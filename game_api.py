@@ -1395,6 +1395,22 @@ WEB_COMMAND_AREAS = {
 }
 
 
+@app.route("/web/rename_garden", methods=["POST"])
+def web_rename_garden():
+    data = request.get_json(silent=True) or {}
+    session_id = _safe_session_id(data.get("session_id", ""))
+    token = request.headers.get("X-Garden-Token", "")
+    state = _load_authorized_web_state(session_id, token)
+    if state is None:
+        return _web_auth_error()
+    name = data.get("name")
+    if not isinstance(name, str) or not 1 <= len(name.strip()) <= 30:
+        return jsonify({"ok": False, "message": "花园名称须为 1～30 个字符。"}), 400
+    state["garden_name"] = name.strip()
+    db_save_state(session_id, state)
+    return jsonify({"ok": True, "garden_name": state["garden_name"]})
+
+
 @app.route("/web/cmd", methods=["POST"])
 def web_cmd():
     data = request.get_json(silent=True) or {}

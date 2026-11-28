@@ -707,6 +707,80 @@ def test_web_garden_uses_private_per_garden_token(tmp_path):
     assert denied.status_code == 401
 
 
+def test_web_rename_garden_preserves_save_and_credentials(tmp_path, monkeypatch):
+    import copy
+    import json
+    import game_engine
+
+    monkeypatch.setattr(game_engine.time, "time", lambda: 1790985600)
+    game_api = load_app(tmp_path)
+    client = game_api.app.test_client()
+    created = client.post("/web/register", json={"name": "原花园"}).json
+    sid = created["session_id"]
+    headers = {"X-Garden-Token": created["garden_token"]}
+    state = game_api.db_load_state(sid)
+    game_engine.apply_move_with_cat_reset(state, "栗子")
+    state["money"] = 321
+    state["inventory"]["seeds"]["daisy"] = 12
+    collectible_id = game_engine.CAT_COLLECTIBLES[0]["id"]
+    state["collectibles"][collectible_id] = 1
+    state["bouquet_gifts"] = [{"bouquet_id": "first_meeting", "components": {"tulip": 2, "baby_breath": 1}, "sent_at": 1790985600, "message": "你好"}]
+    game_api.db_save_state(sid, state)
+    state = game_api.db_load_state(sid)
+    game_api.db_save_state(sid, state)
+
+    def saved():
+        with game_api._get_conn() as conn:
+            return json.loads(conn.execute("SELECT state FROM garden_saves WHERE session_id = ?", (sid,)).fetchone()[0])
+
+    before = saved()
+    assert before["cat"]["name"] == "栗子"
+    assert before["collectibles"][collectible_id] == 1
+    assert before["bouquet_gifts"][0]["message"] == "你好"
+    for invalid in ("", "   ", "花" * 31, None, 42):
+        response = client.post("/web/rename_garden", headers=headers, json={"session_id": sid, "name": invalid})
+        assert response.status_code == 400
+        assert response.json["message"]
+    assert client.post("/web/rename_garden", headers={"X-Garden-Token": "wrong"}, json={"session_id": sid, "name": "无权修改"}).status_code == 401
+    assert saved() == before
+    for name, expected in (("  新花园  ", "新花园"), ("🌸" * 30, "🌸" * 30), ("再次改名", "再次改名")):
+        response = client.post("/web/rename_garden", headers=headers, json={"session_id": sid, "name": name})
+        assert response.status_code == 200
+        assert response.json["garden_name"] == expected
+        expected_state = copy.deepcopy(before)
+        expected_state["garden_name"] = expected
+        assert saved() == expected_state
+    status = client.get(f"/web/status?session_id={sid}", headers=headers)
+    assert status.status_code == 200 and status.json["state"]["garden_name"] == "再次改名"
+    assert client.get(f"/api/status?session_id={sid}", headers={"X-API-Key": "test-key"}).status_code == 200
+    assert client.post("/api/rename_garden", headers={"X-API-Key": "test-key"}, json={"session_id": sid, "name": "AI"}).status_code == 404
+
+
+def test_web_rename_modal_confirm_cancel_and_validation():
+    root = Path(__file__).resolve().parents[1]
+    script = r"""
+const fs=require('fs'),vm=require('vm'),src=fs.readFileSync('static/app.js','utf8');
+function element(){return {children:[],listeners:{},classList:{add(){},remove(){}},append(...v){this.children.push(...v)},setAttribute(){},focus(){},addEventListener(n,f){this.listeners[n]=f},set innerHTML(v){this.children=[]}}}
+const nodes={},get=id=>nodes[id]||(nodes[id]=element()),calls=[],messages=[];
+const ctx={credentials:{session_id:'garden'},currentState:{garden_name:'原花园'},isBusy:false,document:{createElement:element},$:get,
+ resetModalPresentation(){},closeModal(){calls.push('close')},setBusy(v){ctx.isBusy=v},authHeaders(){return {'X-Garden-Token':'key'}},showToast(v){messages.push(v)},
+ async requestJson(url,opts){calls.push({url,body:JSON.parse(opts.body)});return {garden_name:JSON.parse(opts.body).name}}};
+vm.createContext(ctx);vm.runInContext(src.slice(src.indexOf('function showRenameGardenModal('),src.indexOf('function showAdoptCatModal(')),ctx);
+(async()=>{
+ ctx.showRenameGardenModal();let body=get('#modalBody'),input=body.children[0],buttons=body.children[2].children;
+ if(input.value!=='原花园')throw Error('original name missing');
+ buttons[0].listeners.click();if(calls.join()!=='close')throw Error('cancel sent request');
+ ctx.showRenameGardenModal();body=get('#modalBody');input=body.children[0];buttons=body.children[2].children;
+ input.value='  ';await buttons[1].listeners.click();input.value='🌸'.repeat(31);await buttons[1].listeners.click();
+ if(calls.length!==1||messages.length!==2)throw Error('invalid name accepted');
+ input.value='  新花园  ';await buttons[1].listeners.click();
+ if(calls[1].url!=='/web/rename_garden'||calls[1].body.name!=='新花园'||ctx.currentState.garden_name!=='新花园'||get('#gardenTitle').textContent!=='新花园')throw Error('rename failed');
+})().catch(e=>{console.error(e);process.exit(1)});
+"""
+    result = subprocess.run(["node", "-e", script], cwd=root, encoding="utf-8", capture_output=True)
+    assert result.returncode == 0, result.stderr
+
+
 def test_web_command_does_not_need_global_api_key(tmp_path):
     game_api = load_app(tmp_path)
     client = game_api.app.test_client()
