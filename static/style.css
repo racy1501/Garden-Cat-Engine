@@ -119,6 +119,15 @@ button:disabled { cursor: not-allowed; opacity: 1; transform: none !important; }
 .topbar h1 { margin: 0; font-size: clamp(28px, 4vw, 44px); }
 .topbar-side { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex: 1 1 420px; min-width: 0; flex-wrap: wrap; }
 .top-actions { display: flex; align-items: center; justify-content: flex-end; gap: 9px; flex-wrap: wrap; }
+.garden-management { position: relative; }
+.garden-management-btn { color: #8f6257; background: rgba(201,130,121,.18); }
+.garden-management-btn:hover { background: rgba(201,130,121,.27); }
+.garden-management-menu { position: absolute; z-index: 20; top: calc(100% + 7px); right: 0; width: max-content; min-width: 156px; max-width: calc(100vw - 20px); padding: 5px; border: 1px solid rgba(111,135,103,.2); border-radius: 12px; background: #fffdf8; box-shadow: 0 10px 24px rgba(78,67,48,.14); }
+.garden-management-menu[hidden] { display: none; }
+.garden-management-item { display: block; width: 100%; border: 0; border-radius: 8px; padding: 9px 11px; color: var(--green-dark); background: transparent; text-align: left; white-space: nowrap; font-size: 12px; }
+.garden-management-item:hover { background: var(--green-pale); }
+.garden-management-menu #newGameBtn { margin-top: 4px; border-top: 1px solid rgba(154,77,67,.16); border-radius: 0 0 8px 8px; color: #9a4d43; }
+.garden-management-menu #newGameBtn:hover { background: rgba(255,245,242,.92); }
 .danger-secondary-btn { color: #9a4d43; border-color: rgba(154,77,67,.28); background: rgba(255,245,242,.92); font-weight: 700; }
 .icon-btn { width: 44px; height: 44px; padding: 0; font-size: 23px; color: var(--green-dark); background: rgba(255,255,255,.65); }
 .dashboard-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
@@ -596,6 +605,8 @@ footer { padding: 22px 4px 34px; display: flex; justify-content: space-between; 
     font-size: 10px;
     border-radius: 10px;
   }
+
+  .garden-management-menu { min-width: 148px; }
 
   .update-section h3 {
     font-size: 15px;

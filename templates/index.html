@@ -40,10 +40,15 @@
 </div>
 <div class="topbar-side">
 <div class="top-actions">
-<button class="secondary-btn" id="updateAnnouncementBtn" type="button">更新公告</button>
-<button class="secondary-btn danger-secondary-btn" id="newGameBtn" type="button">开启全新花园</button>
 <button class="icon-btn" id="refreshBtn" title="刷新花园">↻</button>
-<button class="secondary-btn" id="keyBtn">花园存档码</button>
+<button class="secondary-btn" id="updateAnnouncementBtn" type="button">更新公告</button>
+<div class="garden-management">
+<button aria-expanded="false" aria-haspopup="true" class="secondary-btn garden-management-btn" id="gardenManagementBtn" type="button">花园管理⌄</button>
+<div aria-label="花园管理" class="garden-management-menu" id="gardenManagementMenu" hidden>
+<button class="garden-management-item" id="keyBtn" type="button">花园存档码</button>
+<button class="garden-management-item danger-secondary-btn" id="newGameBtn" type="button">开启全新花园</button>
+</div>
+</div>
 </div>
 </div>
 </header>

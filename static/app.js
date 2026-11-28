@@ -3304,12 +3304,29 @@ $("#encyclopediaCard").addEventListener("keydown", (event) => {
 $("#updateAnnouncementBtn").addEventListener("click", () => showUpdateAnnouncementModal());
 const renameGardenButton = document.createElement("button");
 renameGardenButton.type = "button";
-renameGardenButton.className = "secondary-btn";
+renameGardenButton.className = "garden-management-item";
 renameGardenButton.textContent = "修改花园名称";
 renameGardenButton.addEventListener("click", showRenameGardenModal);
-$("#updateAnnouncementBtn").before(renameGardenButton);
+$("#gardenManagementMenu").prepend(renameGardenButton);
 $("#newGameBtn").addEventListener("click", showNewGameModal);
 $("#keyBtn").addEventListener("click", showKeyModal);
+const gardenManagementButton = $("#gardenManagementBtn");
+const gardenManagementMenu = $("#gardenManagementMenu");
+function closeGardenManagementMenu() {
+  gardenManagementMenu.hidden = true;
+  gardenManagementButton.setAttribute("aria-expanded", "false");
+}
+gardenManagementButton.addEventListener("click", () => {
+  gardenManagementMenu.hidden = !gardenManagementMenu.hidden;
+  gardenManagementButton.setAttribute("aria-expanded", String(!gardenManagementMenu.hidden));
+});
+gardenManagementMenu.addEventListener("click", closeGardenManagementMenu);
+document.addEventListener("click", (event) => {
+  if (!gardenManagementMenu.hidden && !event.target.closest(".garden-management")) closeGardenManagementMenu();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !gardenManagementMenu.hidden) closeGardenManagementMenu();
+});
 $("#modalClose").addEventListener("click", closeModal);
 $("#modal").addEventListener("click", (event) => { if (event.target.id === "modal") closeModal(); });
 

@@ -781,6 +781,33 @@ vm.createContext(ctx);vm.runInContext(src.slice(src.indexOf('function showRename
     assert result.returncode == 0, result.stderr
 
 
+def test_garden_management_menu_preserves_actions_and_dismisses():
+    root = Path(__file__).resolve().parents[1]
+    template = (root / "templates/index.html").read_text(encoding="utf-8")
+    assert 'id="updateAnnouncementBtn"' in template
+    assert 'id="refreshBtn"' in template
+    assert 'id="gardenManagementBtn"' in template
+    assert 'id="gardenManagementMenu"' in template
+    assert 'aria-expanded="false"' in template
+    assert 'id="newGameBtn"' in template
+    assert 'id="keyBtn"' in template
+    script = r"""
+const fs=require('fs'),vm=require('vm'),src=fs.readFileSync('static/app.js','utf8');
+function element(){return {listeners:{},hidden:false,attrs:{},children:[],classList:{add(){},remove(){}},setAttribute(k,v){this.attrs[k]=v},prepend(v){this.children.unshift(v)},addEventListener(n,f){this.listeners[n]=f}}}
+const nodes={},actions=[],get=id=>{if(!nodes[id]){nodes[id]=element();if(id==='#gardenManagementMenu')nodes[id].hidden=true}return nodes[id]},docListeners={},ctx={document:{createElement:element,addEventListener(n,f){docListeners[n]=f}},$:get,showRenameGardenModal(){actions.push('rename')},showNewGameModal(){actions.push('new')},showKeyModal(){actions.push('key')}};
+vm.createContext(ctx);const start=src.indexOf('const renameGardenButton = document.createElement("button");'),end=src.indexOf('$("#modalClose").addEventListener',start);vm.runInContext(src.slice(start,end),ctx);
+const button=get('#gardenManagementBtn'),menu=get('#gardenManagementMenu');
+button.listeners.click();if(menu.hidden||button.attrs['aria-expanded']!=='true')throw Error('menu did not open');
+docListeners.keydown({key:'Escape'});if(!menu.hidden||button.attrs['aria-expanded']!=='false')throw Error('Escape did not close menu');
+button.listeners.click();docListeners.click({target:{closest(){return null}}});if(!menu.hidden)throw Error('outside click did not close menu');
+button.listeners.click();get('#keyBtn').listeners.click();menu.listeners.click();if(!menu.hidden||actions.join()!=='key')throw Error('archive action failed');
+button.listeners.click();get('#newGameBtn').listeners.click();menu.listeners.click();if(!menu.hidden||actions.join()!=='key,new')throw Error('new garden action failed');
+button.listeners.click();menu.children[0].listeners.click();menu.listeners.click();if(!menu.hidden||actions.join()!=='key,new,rename')throw Error('rename action failed');
+"""
+    result = subprocess.run(["node", "-e", script], cwd=root, encoding="utf-8", capture_output=True)
+    assert result.returncode == 0, result.stderr
+
+
 def test_web_command_does_not_need_global_api_key(tmp_path):
     game_api = load_app(tmp_path)
     client = game_api.app.test_client()
